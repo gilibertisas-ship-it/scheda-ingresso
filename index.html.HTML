@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Scheda Cliente & Prodotto</title>
+  <style>
+    :root{
+      --pri:#2563eb; --pri-d:#1e3a8a; --bg:#f8fafc; --ink:#111;
+      --panel:#fff; --muted:#f1f5f9; --line:#d1d5db;
+      --ok:#16a34a; --dark:#6b7280; --wa:#25D366; --warn:#f59e0b; --vio:#7c3aed;
+      --danger:#dc2626;
+    }
+    *{box-sizing:border-box}
+    body{font-family:"Segoe UI", Tahoma, sans-serif;margin:0;padding:20px;background:var(--bg);color:var(--ink)}
+    h1{font-size:20px;text-align:center;margin:0 0 16px;text-transform:uppercase;border-bottom:3px solid var(--pri);color:var(--pri-d);padding-bottom:6px}
+    .section{background:var(--panel);box-shadow:0 1px 3px rgba(0,0,0,.1);border:1px solid var(--line);margin-bottom:16px;border-radius:8px;overflow:hidden}
+    .section h2{margin:0;padding:10px 12px;background:var(--muted);border-bottom:1px solid var(--line);font-size:15px;color:#1e293b}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px}
+    .row > div{display:flex;flex-direction:column;gap:6px}
+    label{font-size:12px;color:#334155}
+    input{width:100%;border:1px solid #cbd5e1;border-radius:6px;padding:8px;font-size:14px;background:#fff;color:#111}
+    input:focus{outline:2px solid var(--pri)}
+    .toolbar{position:sticky;bottom:0;left:0;right:0;background:rgba(248,250,252,.9);backdrop-filter:blur(4px);padding:10px;border-top:1px solid var(--line);display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+    button{padding:10px 14px;border:none;border-radius:10px;font-weight:600;cursor:pointer;font-size:13px;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+    .gray{background:var(--dark);color:#fff}
+    .green{background:var(--ok);color:#fff}
+    .blue{background:var(--pri);color:#fff}
+    .wa{background:var(--wa);color:#fff}
+    .yellow{background:var(--warn);color:#111}
+    .purple{background:var(--vio);color:#fff}
+    .danger{background:var(--danger);color:#fff}
+    button:hover{filter:brightness(.95)}
+    .foto-preview{margin-top:6px;max-width:100%;border:1px solid #ccc;border-radius:6px}
+    /* Scanner */
+    #scannerWrap{display:none; background:#000; padding:8px; border-radius:10px}
+    #previewVideo{width:100%; max-height:50vh; border-radius:8px}
+    #scannerStatus{color:#fff; font-size:12px; margin-top:6px; opacity:.9}
+    .inline-actions{display:flex; gap:8px; align-items:center}
+    @media (max-width:720px){.row{grid-template-columns:1fr}}
+    @media print{.toolbar{display:none} .section{box-shadow:none}}
+  </style>
+</head>
+<body>
+  <h1>Scheda Cliente & Prodotto</h1>
+
+  <!-- Sezione Cliente -->
+  <div class="section">
+    <h2>Dati Cliente</h2>
+    <div class="row">
+      <div>
+        <label for="id">ID progressivo</label>
+        <input id="id" readonly placeholder="AAAA-N"/>
+      </div>
+      <div>
+        <label for="dataIngresso">Data ingresso</label>
+        <input id="dataIngresso" type="datetime-local"/>
+      </div>
+
+      <div>
+        <label for="cli">Intestatario</label>
+        <input id="cli" placeholder="Nome e Cognome" autocomplete="name"/>
+      </div>
+      <div>
+        <label for="tel">Telefono</label>
+        <input id="tel" placeholder="Numero di telefono" inputmode="numeric" pattern="[0-9\s+]*" autocomplete="tel"/>
+      </div>
+
+      <div>
+        <label for="email">Email</label>
+        <input id="email" type="email" placeholder="email@esempio.it" autocomplete="email"/>
+      </div>
+      <div>
+        <label for="localita">Località</label>
+        <input id="localita" placeholder="CAP, Città" autocomplete="address-level2"/>
+      </div>
+
+      <div style="grid-column:1/-1">
+        <label for="indirizzo">Indirizzo</label>
+        <input id="indirizzo" placeholder="Via e numero civico" autocomplete="street-address"/>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sezione Prodotto -->
+  <div class="section">
+    <h2>Dati Prodotto</h2>
+    <div class="row">
+      <div>
+        <label for="prodotto">Prodotto</label>
+        <input id="prodotto" placeholder="Es. Lavatrice"/>
+      </div>
+      <div>
+        <label for="rivenditore">Rivenditore</label>
+        <input id="rivenditore" placeholder="Negozio / E-commerce"/>
+      </div>
+
+      <div>
+        <label for="marca">Marca</label>
+        <input id="marca" value="Samsung" placeholder="Es. Samsung"/>
+      </div>
+      <div>
+        <label for="modello">Modello</label>
+        <input id="modello" placeholder="Es. WW90T684DLH"/>
+      </div>
+
+      <div>
+        <label for="seriale">Matricola / Seriale</label>
+        <div class="inline-actions">
+          <input id="seriale" placeholder="Numero di serie" autocomplete="off"/>
+          <button class="blue" type="button" onclick="avviaScanner()">Scansiona seriale</button>
+          <button class="danger" type="button" onclick="stopScanner()" id="btnStop" style="display:none">Stop</button>
+        </div>
+      </div>
+      <div>
+        <label for="fotoSeriale">Foto matricola (alternativa)</label>
+        <input type="file" id="fotoSeriale" accept="image/*" capture="environment" onchange="caricaFoto(event)"/>
+      </div>
+
+      <div style="grid-column:1/-1">
+        <img id="previewFoto" class="foto-preview" style="display:none" alt="Anteprima foto matricola"/>
+      </div>
+
+      <div style="grid-column:1/-1" id="scannerWrap">
+        <video id="previewVideo" playsinline muted></video>
+        <div id="scannerStatus">Scanner pronto… inquadra il codice.</div>
+      </div>
+
+      <div>
+        <label for="dataAcquisto">Data acquisto prodotto</label>
+        <input id="dataAcquisto" placeholder="DD/MM/AAAA oppure AAAA-MM-GG" autocomplete="off"/>
+      </div>
+      <div>
+        <label for="difetto">Difetto segnalato *</label>
+        <input id="difetto" placeholder="Descrizione del difetto" />
+      </div>
+
+      <div style="grid-column:1/-1">
+        <label for="note">Note</label>
+        <input id="note" placeholder="Note varie (facoltative)" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Azioni -->
+  <div class="toolbar">
+    <button class="gray"  onclick="nuovo()">Nuovo</button>
+    <button class="green" onclick="salva()">Salva</button>
+    <button class="blue"  onclick="window.print()">Stampa / PDF</button>
+    <button class="wa"    onclick="apriWhatsApp()">WhatsApp</button>
+    <button class="yellow" onclick="esportaJSON()">JSON</button>
+    <button class="purple" onclick="esportaCSV()">CSV</button>
+  </div>
+
+<script>
+  /* ====== Costanti LocalStorage ====== */
+  const LS_KEY_LAST = y => `lastId_${y}`;
+  const LS_RECORD   = "clienteProdotto_last";
+
+  /* ====== Helper DOM ====== */
+  const $ = id => document.getElementById(id);
+  function getValue(id){ return $(id).value || ""; }
+  function setValue(id,v){ $(id).value = v ?? ""; }
+
+  /* datetime-local in ORA LOCALE */
+  function toLocalDatetimeValue(d){
+    const pad = n => String(n).padStart(2,"0");
+    return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  /* ====== ID progressivo AAAA-N ====== */
+  function generaId() {
+    const year   = new Date().getFullYear();
+    const lastKey= LS_KEY_LAST(year);
+    let lastNum  = parseInt(localStorage.getItem(lastKey) || "0", 10);
+    lastNum++;
+    localStorage.setItem(lastKey, String(lastNum));
+    return `${year}-${lastNum}`;
+  }
+
+  /* ====== Date & Garanzia ====== */
+  function parseDateFlexible(s) {
+    if (!s) return null;
+    s = s.trim();
+    let m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/); // DD/MM/YYYY
+    if (m) {
+      const dt = new Date(+m[3], +m[2]-1, +m[1]);
+      return isNaN(dt.getTime()) ? null : dt;
+    }
+    m = s.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);      // YYYY-MM-DD
+    if (m) {
+      const dt = new Date(+m[1], +m[2]-1, +m[3]);
+      return isNaN(dt.getTime()) ? null : dt;
+    }
+    return null;
+  }
+  function statoGaranzia(dataAcquistoStr) {
+    const dt = parseDateFlexible(dataAcquistoStr);
+    if (!dt) return "garanzia: da verificare";
+    const now = new Date();
+    let mesi = (now.getFullYear()-dt.getFullYear())*12 + (now.getMonth()-dt.getMonth());
+    if (now.getDate() < dt.getDate()) mesi -= 1;
+    return mesi <= 24 ? "garanzia: IN garanzia" : "garanzia: FUORI garanzia";
+  }
+
+  /* ====== Foto (alternativa) ====== */
+  function caricaFoto(e){
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const img = $('previewFoto');
+      img.src = ev.target.result;
+      img.style.display = "block";
+    };
+    reader.readAsDataURL(file);
+  }
+
+  /* ====== Dati ====== */
+  function getDatiCorrenti() {
+    return {
+      id: getValue('id'),
+      dataIngresso: getValue('dataIngresso'),
+      cli: getValue('cli'),
+      tel: getValue('tel'),
+      email: getValue('email'),
+      indirizzo: getValue('indirizzo'),
+      localita: getValue('localita'),
+      prodotto: getValue('prodotto'),
+      rivenditore: getValue('rivenditore'),
+      marca: getValue('marca'),
+      modello: getValue('modello'),
+      difetto: getValue('difetto'),
+      seriale: getValue('seriale'),
+      fotoSeriale: $('previewFoto').src || "",
+      dataAcquisto: getValue('dataAcquisto'),
+      note: getValue('note')
+    };
+  }
+
+  function setDati(d){
+    ['id','dataIngresso','cli','tel','email','indirizzo','localita','prodotto','rivenditore','marca','modello','difetto','seriale','dataAcquisto','note']
+      .forEach(f => setValue(f, d[f] || ""));
+    const img = $('previewFoto');
+    if (d.fotoSeriale){ img.src = d.fotoSeriale; img.style.display = "block"; }
+    else { img.style.display = "none"; img.src = ""; }
+  }
+
+  /* ====== Azioni ====== */
+  function nuovo(){
+    setValue('id', generaId());
+    ['cli','tel','email','indirizzo','localita','prodotto','rivenditore','marca','modello','difetto','seriale','dataAcquisto','note']
+      .forEach(f=>setValue(f,''));
+    setValue('marca','Samsung');
+    setValue('dataIngresso', toLocalDatetimeValue(new Date()));
+    const img = $('previewFoto'); img.style.display="none"; img.src="";
+    const fileInput = $('fotoSeriale'); if (fileInput) fileInput.value = "";
+    stopScanner(); // se era attivo
+  }
+
+  function salva(){
+    if (!getValue('difetto').trim()){
+      alert("⚠️ Inserire il campo 'Difetto segnalato' prima di salvare!");
+      $('difetto').focus();
+      return;
+    }
+    if (!getValue('id')) setValue('id', generaId());
+    if (!getValue('dataIngresso')) setValue('dataIngresso', toLocalDatetimeValue(new Date()));
+
+    const dati = getDatiCorrenti();
+    try { localStorage.setItem(LS_RECORD, JSON.stringify(dati)); } catch(e){ console.warn(e); }
+    alert("✅ Dati salvati (ID: " + dati.id + ")");
+
+    const subject = encodeURIComponent(`Ingresso ${dati.id} - Difetto: ${dati.difetto || 'n/d'}`);
+    const body = encodeURIComponent([
+      ...composeMsgLines(dati),
+      "", "--- Dettaglio completo ---",
+      `Cliente: ${dati.cli}`,
+      `Telefono: ${dati.tel}`,
+      `Email: ${dati.email}`,
+      `Indirizzo: ${dati.indirizzo}`,
+      `Località: ${dati.localita}`,
+      `Rivenditore: ${dati.rivenditore}`,
+      `Note: ${dati.note}`
+    ].join("\n"));
+    window.location.href = `mailto:gilibertisas@gmail.com?subject=${subject}&body=${body}`;
+  }
+
+  function composeMsgLines(d){
+    return [
+      `Ciao ${d.cli || 'cliente'},`,
+      `scheda: ${d.id || 'n/d'}`,
+      ``,
+      `Prodotto: ${d.prodotto || 'n/d'}`,
+      `Marca/Modello: ${d.marca || 'n/d'} ${d.modello || ''}`.trim(),
+      `Matricola: ${d.seriale || 'n/d'}`,
+      `Difetto: ${d.difetto || 'n/d'}`,
+      `Acquisto: ${d.dataAcquisto || 'n/d'} (${statoGaranzia(d.dataAcquisto)})`,
+    ];
+  }
+
+  function apriWhatsApp(){
+    const d = getDatiCorrenti();
+    let numero = (d.tel || "").replace(/[^0-9]/g,"");
+    if (!numero){ alert("⚠️ Inserisci prima un numero di telefono!"); return; }
+    if (!numero.startsWith("39")) numero = "39" + numero;
+    const text = encodeURIComponent(composeMsgLines(d).join("\n"));
+    window.open(`https://wa.me/${numero}?text=${text}`, "_blank");
+  }
+
+  function esportaJSON(){
+    if (!getValue('id')) setValue('id', generaId());
+    const d = getDatiCorrenti();
+    const blob = new Blob([JSON.stringify(d,null,2)], {type:"application/json"});
+    salvaBlob(blob, `cliente_prodotto_${d.id}.json`);
+  }
+
+  function esportaCSV(){
+    if (!getValue('id')) setValue('id', generaId());
+    const d = getDatiCorrenti();
+    const headers = ["id","dataIngresso","cli","tel","email","indirizzo","localita","prodotto","rivenditore","marca","modello","difetto","seriale","dataAcquisto","note"];
+    const row = headers.map(k => csvEscape(d[k] ?? "")).join(",");
+    const csv = headers.join(",") + "\n" + row + "\n";
+    const blob = new Blob([csv], {type:"text/csv"});
+    salvaBlob(blob, `cliente_prodotto_${d.id}.csv`);
+  }
+
+  function csvEscape(v){ const s=String(v); return /[",\n]/.test(s) ? `"${s.replace(/"/g,'""')}"` : s; }
+  function salvaBlob(blob, filename){
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click();
+    setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); }, 100);
+    alert("📁 File creato: " + filename + " (cartella Download)");
+  }
+
+  /* ====== Scanner (Barcode Detection API) ====== */
+  let mediaStream = null;
+  let scannerRunning = false;
+  let barcodeDetector = null;
+  let detectTimer = null;
+
+  async function avviaScanner(){
+    // Verifica supporto API
+    if (!('BarcodeDetector' in window)) {
+      alert("Lo scanner integrato non è supportato su questo dispositivo.\nPuoi comunque caricare una foto della matricola o inserire il valore manualmente.");
+      return;
+    }
+    try {
+      const formats = ['code_128','code_39','ean_13','ean_8','qr_code','upc_a','upc_e','itf','codabar','data_matrix','pdf417'];
+      barcodeDetector = new window.BarcodeDetector({ formats });
+    } catch(e){
+      console.warn(e);
+      alert("Scanner non disponibile su questo dispositivo.");
+      return;
+    }
+
+    try {
+      mediaStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: "environment" } , focusMode: "continuous" },
+        audio: false
+      });
+    } catch(e){
+      console.warn(e);
+      alert("Permesso fotocamera negato o non disponibile.");
+      return;
+    }
+
+    $('scannerWrap').style.display = "block";
+    $('btnStop').style.display = "inline-block";
+    const video = $('previewVideo');
+    video.srcObject = mediaStream;
+    await video.play();
+    scannerRunning = true;
+    $('scannerStatus').textContent = "Scanner attivo… inquadra il codice.";
+
+    loopDetect();
+  }
+
+  function stopScanner(){
+    scannerRunning = false;
+    if (detectTimer){ cancelAnimationFrame(detectTimer); detectTimer = null; }
+    if (mediaStream){
+      mediaStream.getTracks().forEach(t=>t.stop());
+      mediaStream = null;
+    }
+    $('previewVideo').pause();
+    $('previewVideo').srcObject = null;
+    $('scannerWrap').style.display = "none";
+    $('btnStop').style.display = "none";
+  }
+
+  async function loopDetect(){
+    if (!scannerRunning || !barcodeDetector) return;
+    try {
+      const video = $('previewVideo');
+      if (video.readyState >= 2) {
+        const barcodes = await barcodeDetector.detect(video);
+        if (barcodes && barcodes.length){
+          const value = (barcodes[0].rawValue || "").trim();
+          if (value){
+            setValue('seriale', value);
+            $('scannerStatus').textContent = "Codice rilevato: " + value;
+            stopScanner(); // chiudi appena letto
+            return;
+          }
+        }
+      }
+    } catch(e){
+      console.warn(e);
+      $('scannerStatus').textContent = "Errore scanner. Riprova o inserisci manualmente.";
+    }
+    detectTimer = requestAnimationFrame(loopDetect);
+  }
+
+  /* ====== Avvio ====== */
+  window.onload = () => {
+    const raw = localStorage.getItem(LS_RECORD);
+    if (raw){
+      try { setDati(JSON.parse(raw)); }
+      catch { nuovo(); }
+    } else {
+      nuovo();
+    }
+    if (!getValue('dataIngresso')) setValue('dataIngresso', toLocalDatetimeValue(new Date()));
+    if (!getValue('marca')) setValue('marca','Samsung');
+    if (!getValue('id')) setValue('id', generaId());
+  };
+</script>
+</body>
+</html>
